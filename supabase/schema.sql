@@ -1,0 +1,69 @@
+-- Base de datos de Mi dashboard (Supabase).
+-- Una tabla con todos los apuntes, cada uno visible solo para su dueño.
+
+create table if not exists public.docs (
+  user_id    uuid not null default auth.uid() references auth.users on delete cascade,
+  kind       text not null,          -- tareas, movs, deporte, eventos, secciones, cfg, objetivos, inversiones
+  id         text not null,
+  data       jsonb not null,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, kind, id)
+);
+alter table public.docs enable row level security;
+drop policy if exists "cada uno lo suyo" on public.docs;
+create policy "cada uno lo suyo" on public.docs for all to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+alter table public.docs replica identity full;
+do $$ begin
+  alter publication supabase_realtime add table public.docs;
+exception when duplicate_object then null; end $$;
+
+-- Clave privada para el atajo de Apple Pay
+create table if not exists public.ap_tokens (
+  user_id uuid primary key default auth.uid() references auth.users on delete cascade,
+  token   text not null unique check (length(token) >= 24)
+);
+alter table public.ap_tokens enable row level security;
+drop policy if exists "cada uno su clave" on public.ap_tokens;
+create policy "cada uno su clave" on public.ap_tokens for all to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+
+-- Categoría sugerida a partir del comercio (igual que en la web)
+create or replace function public.cat_sugerida(c text) returns text
+language sql immutable set search_path = '' as $$
+  select case
+    when c ~* '(mercadona|carrefour|lidl|alcampo|eroski|aldi|ahorram|supermerc|\mdia\M|ikea)' then 'casa'
+    when c ~* '(repsol|cepsa|galp|shell|\mbp\M|gasolin|parking|renfe|metro|cabify|uber|taxi|peaje|itv|taller)' then 'coche'
+    when c ~* '(p[aá]del|golf|gimnas|\mgym|decathlon|surf)' then 'deporte'
+    when c ~* '(ryanair|iberia|vueling|airbnb|booking|hotel)' then 'viajes'
+    when c ~* '(zara|primark|mango|pull|bershka|massimo|peluquer|perfum|druni|sephora)' then 'ropa'
+    when c ~* '(farmac|dentist|hospital|cl[ií]nica|[oó]ptica)' then 'salud'
+    when c ~* '(cine|teatro|loter|entradas|ticketmaster|netflix|spotify)' then 'ocio'
+    when c ~* '(apple\.com|icloud|claude|anthropic|google one|openai)' then 'suscrip'
+    when c ~* '(restaur|bar\M|caf[eé]|cervec|burger|mcdonald|kfc|telepizza|domino|starbucks|glovo|uber ?eats|just ?eat|tapas|sushi|kebab|pizza)' then 'comer'
+    else 'otros' end
+$$;
+
+-- Lo que llama el atajo de Apple Pay del iPhone
+create or replace function public.apple_pay(t text, comercio text, importe text)
+returns text language plpgsql security definer set search_path = '' as $$
+declare
+  u uuid; v numeric; s text; n timestamp := now() at time zone 'Europe/Madrid';
+  id text := 'ap-' || to_char(clock_timestamp(), 'YYYYMMDDHH24MISSMS') || floor(random()*1000)::int;
+begin
+  if t is null or length(t) < 24 then raise exception 'clave no válida'; end if;
+  select user_id into u from public.ap_tokens where token = t;
+  if u is null then raise exception 'clave no válida'; end if;
+  s := regexp_replace(coalesce(importe, ''), '[^0-9,.\-]', '', 'g');
+  if s ~ ',' then s := replace(replace(s, '.', ''), ',', '.'); end if;
+  v := abs(nullif(s, '')::numeric);
+  if v is null or v = 0 or v > 100000 then raise exception 'importe no válido'; end if;
+  insert into public.docs (user_id, kind, id, data) values (u, 'movs', id, jsonb_build_object(
+    'tipo', 'Gasto', 'concepto', left(coalesce(nullif(trim(comercio), ''), 'Apple Pay'), 120),
+    'importe', round(v, 2), 'mes', extract(month from n)::int, 'anio', extract(year from n)::int,
+    't', (extract(epoch from clock_timestamp()) * 1000)::bigint,
+    'cat', public.cat_sugerida(coalesce(comercio, '')), 'ap', true));
+  return 'Apuntado: ' || to_char(round(v, 2), 'FM999990D00') || ' € en ' || coalesce(nullif(trim(comercio), ''), 'Apple Pay');
+end $$;
+revoke all on function public.apple_pay(text, text, text) from public;
+grant execute on function public.apple_pay(text, text, text) to anon, authenticated;

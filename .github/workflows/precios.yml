@@ -1,0 +1,31 @@
+name: Precios de las inversiones
+
+on:
+  schedule:
+    - cron: '20 22 * * 1-5'   # de lunes a viernes, tras el cierre de Wall Street
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  precios:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Actualizar valores
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: node scripts/precios.mjs
+      # Guardar el resumen mantiene el repositorio activo, así GitHub no apaga la tarea.
+      - name: Guardar resumen
+        run: |
+          git config user.name "precios-bot"
+          git config user.email "precios-bot@users.noreply.github.com"
+          git add ultima-actualizacion.txt
+          git commit -m "Precios $(date +%F)" || echo "Sin cambios"
+          git push
