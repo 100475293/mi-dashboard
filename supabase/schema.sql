@@ -32,15 +32,17 @@ create policy "cada uno su clave" on public.ap_tokens for all to authenticated
 create or replace function public.cat_sugerida(c text) returns text
 language sql immutable set search_path = '' as $$
   select case
+    when c ~* '(chivi|silvia)' then 'pareja'
+    when c ~* '(regalo|amigo invisible)' then 'regalos'
     when c ~* '(mercadona|carrefour|lidl|alcampo|eroski|aldi|ahorram|supermerc|\mdia\M|ikea)' then 'casa'
     when c ~* '(repsol|cepsa|galp|shell|\mbp\M|gasolin|parking|renfe|metro|cabify|uber|taxi|peaje|itv|taller)' then 'coche'
     when c ~* '(p[aá]del|golf|gimnas|\mgym|decathlon|surf)' then 'deporte'
     when c ~* '(ryanair|iberia|vueling|airbnb|booking|hotel)' then 'viajes'
-    when c ~* '(zara|primark|mango|pull|bershka|massimo|peluquer|perfum|druni|sephora)' then 'ropa'
+    when c ~* '(zara|primark|mango|pull|bershka|massimo|peluquer|perfum|druni|sephora|ropa|pantal|camis|zapat|abrigo|vinted)' then 'ropa'
     when c ~* '(farmac|dentist|hospital|cl[ií]nica|[oó]ptica)' then 'salud'
     when c ~* '(cine|teatro|loter|entradas|ticketmaster|netflix|spotify)' then 'ocio'
     when c ~* '(apple\.com|icloud|claude|anthropic|google one|openai)' then 'suscrip'
-    when c ~* '(restaur|bar\M|caf[eé]|cervec|burger|mcdonald|kfc|telepizza|domino|starbucks|glovo|uber ?eats|just ?eat|tapas|sushi|kebab|pizza)' then 'comer'
+    when c ~* '(restaur|bar\M|caf[eé]|cerve|birra|copa|cena|comida|burger|mcdonald|kfc|telepizza|domino|starbucks|glovo|uber ?eats|just ?eat|tapas|sushi|kebab|pizza)' then 'comer'
     else 'otros' end
 $$;
 
@@ -63,7 +65,43 @@ begin
     'importe', round(v, 2), 'mes', extract(month from n)::int, 'anio', extract(year from n)::int,
     't', (extract(epoch from clock_timestamp()) * 1000)::bigint,
     'cat', public.cat_sugerida(coalesce(comercio, '')), 'ap', true));
-  return 'Apuntado: ' || to_char(round(v, 2), 'FM999990D00') || ' € en ' || coalesce(nullif(trim(comercio), ''), 'Apple Pay');
+  return 'Apuntado: ' || replace(to_char(round(v, 2), 'FM999990.00'), '.', ',') || ' € en ' || coalesce(nullif(trim(comercio), ''), 'Apple Pay');
 end $$;
 revoke all on function public.apple_pay(text, text, text) from public;
 grant execute on function public.apple_pay(text, text, text) to anon, authenticated;
+
+-- Lo que llama el atajo de Siri: «pantalones 50 euros, cervezas 30 euros» → varios gastos
+create or replace function public.dictado(t text, texto text)
+returns text language plpgsql security definer set search_path = '' as $$
+declare
+  u uuid; m text[]; c text; tp text; v numeric; k int := 0; res text := '';
+  n timestamp := now() at time zone 'Europe/Madrid';
+begin
+  if t is null or length(t) < 24 then raise exception 'clave no válida'; end if;
+  select user_id into u from public.ap_tokens where token = t;
+  if u is null then raise exception 'clave no válida'; end if;
+  for m in select regexp_matches(coalesce(texto, ''), '([^0-9]*)([0-9]+(?:[.,][0-9]{1,2})?)[[:space:]]*(?:€|euros?)', 'gi') loop
+    c := regexp_replace(m[1], '^[[:space:],.;:]*((y|e|luego|también)[[:space:]]+)?', '', 'i');
+    c := btrim(regexp_replace(c, '[[:space:],.;:]+$', ''));
+    tp := 'Gasto';
+    if c ~* '^ingreso' then tp := 'Ingreso'; c := btrim(regexp_replace(c, '^ingreso[[:space:],:]*', '', 'i'));
+    elsif c ~* '^inversi[oó]n' then tp := 'Inversión'; c := btrim(regexp_replace(c, '^inversi[oó]n[[:space:],:]*', '', 'i'));
+    elsif c ~* '^gasto' then c := btrim(regexp_replace(c, '^gasto[[:space:],:]*', '', 'i')); end if;
+    v := replace(m[2], ',', '.')::numeric;
+    if v <= 0 or v > 100000 then continue; end if;
+    if c = '' then c := 'Sin concepto'; end if;
+    c := upper(left(c, 1)) || substr(c, 2);
+    k := k + 1;
+    insert into public.docs (user_id, kind, id, data) values (u, 'movs',
+      'sr-' || to_char(clock_timestamp(), 'YYYYMMDDHH24MISSMS') || k,
+      jsonb_strip_nulls(jsonb_build_object('tipo', tp, 'concepto', left(c, 120), 'importe', round(v, 2),
+        'mes', extract(month from n)::int, 'anio', extract(year from n)::int,
+        't', (extract(epoch from clock_timestamp()) * 1000)::bigint + k,
+        'cat', case when tp = 'Gasto' then public.cat_sugerida(c) when tp = 'Ingreso' then (case when c ~* 'n[oó]mina|sueldo|salario' then 'nomina' when c ~* 'pap[aá]|mam[aá]|familia|abuel' then 'familia' when c ~* 'inter[eé]s|dividend|saveback' then 'intereses' else 'oingresos' end) end, 'siri', true)));
+    res := res || case when k > 1 then ', ' else '' end || c || ' ' || replace(to_char(round(v, 2), 'FM999990.00'), '.', ',') || ' €';
+  end loop;
+  if k = 0 then return 'No he entendido ningún importe. Di, por ejemplo: gasolina 40 euros.'; end if;
+  return 'Apuntado: ' || res;
+end $$;
+revoke all on function public.dictado(text, text) from public;
+grant execute on function public.dictado(text, text) to anon, authenticated;
