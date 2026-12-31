@@ -1,11 +1,11 @@
 Última actualización: 2026-12-31
-MSCI World USD (Acc): precio de partida guardado
-MSCI Emerging Markets EUR (Acc): precio de partida guardado
-NVIDIA: precio de partida guardado
-Alphabet (A): precio de partida guardado
-Mastercard: precio de partida guardado
-SpaceX: precio de partida guardado
-Rocket Lab: precio de partida guardado
-MSCI Global Semiconductors USD (Acc): precio de partida guardado
-Walt Disney: precio de partida guardado
-Physical Gold USD (Acc): precio de partida guardado
+MSCI World USD (Acc): 1492.73 → 1492.73 €
+MSCI Emerging Markets EUR (Acc): 361.11 → 361.11 €
+NVIDIA: 204.85 → 204.85 €
+Alphabet (A): 147.82 → 147.87 €
+Mastercard: 123.9 → 123.93 €
+SpaceX: 114.36 → 114.41 €
+Rocket Lab: 105.28 → 105.32 €
+MSCI Global Semiconductors USD (Acc): 73.12 → 73.12 €
+Walt Disney: 26.5 → 26.49 €
+Physical Gold USD (Acc): 22.41 → 22.41 €
