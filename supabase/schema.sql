@@ -50,11 +50,15 @@ language sql immutable set search_path = '' as $$
 $$;
 
 -- Lo que llama el atajo de Apple Pay del iPhone
-create or replace function public.apple_pay(t text, comercio text, importe text)
+drop function if exists public.apple_pay(text, text, text);
+create or replace function public.apple_pay(t text, comercio text, importe text, nombre text default null)
 returns text language plpgsql security definer set search_path = '' as $$
 declare
   u uuid; v numeric; s text; n timestamp := now() at time zone 'Europe/Madrid';
   id text := 'ap-' || to_char(clock_timestamp(), 'YYYYMMDDHH24MISSMS') || floor(random()*1000)::int;
+  com text := nullif(trim(coalesce(comercio, '')), '');
+  nom text := nullif(trim(coalesce(nombre, '')), '');
+  con text; ct text;
 begin
   if t is null or length(t) < 24 then raise exception 'clave no válida'; end if;
   select user_id into u from public.ap_tokens where token = t;
@@ -63,15 +67,19 @@ begin
   if s ~ ',' then s := replace(replace(s, '.', ''), ',', '.'); end if;
   v := abs(nullif(s, '')::numeric);
   if v is null or v = 0 or v > 100000 then raise exception 'importe no válido'; end if;
-  insert into public.docs (user_id, kind, id, data) values (u, 'movs', id, jsonb_build_object(
-    'tipo', 'Gasto', 'concepto', left(coalesce(nullif(trim(comercio), ''), 'Apple Pay'), 120),
+  con := coalesce(nom, com, 'Apple Pay');
+  con := upper(left(con, 1)) || substr(con, 2);
+  ct := public.cat_sugerida(con);
+  if ct = 'otros' and com is not null then ct := public.cat_sugerida(com); end if;
+  insert into public.docs (user_id, kind, id, data) values (u, 'movs', id, jsonb_strip_nulls(jsonb_build_object(
+    'tipo', 'Gasto', 'concepto', left(con, 120),
     'importe', round(v, 2), 'mes', extract(month from n)::int, 'anio', extract(year from n)::int,
     't', (extract(epoch from clock_timestamp()) * 1000)::bigint,
-    'cat', public.cat_sugerida(coalesce(comercio, '')), 'ap', true));
-  return 'Apuntado: ' || replace(to_char(round(v, 2), 'FM999990.00'), '.', ',') || ' € en ' || coalesce(nullif(trim(comercio), ''), 'Apple Pay');
+    'cat', ct, 'ap', true, 'com', case when nom is not null and com is not null and lower(nom) <> lower(com) then left(com, 120) end)));
+  return 'Apuntado: ' || left(con, 60) || ' · ' || replace(to_char(round(v, 2), 'FM999990.00'), '.', ',') || ' €';
 end $$;
-revoke all on function public.apple_pay(text, text, text) from public;
-grant execute on function public.apple_pay(text, text, text) to anon, authenticated;
+revoke all on function public.apple_pay(text, text, text, text) from public;
+grant execute on function public.apple_pay(text, text, text, text) to anon, authenticated;
 
 -- Lo que llama el atajo de Siri: «pantalones 50 euros, cervezas 30 euros» → varios gastos
 create or replace function public.dictado(t text, texto text)

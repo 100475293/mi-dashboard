@@ -16,12 +16,13 @@ Solo tú tienes cuenta. Entras una vez en cada dispositivo y se queda guardado.
 ## Apuntar pagos de Apple Pay (iPhone)
 1. En el dashboard: Ajustes → **Apple Pay y Siri**. Ahí tienes la URL, la *apikey* y tu clave, con botón de copiar.
 2. App **Atajos** → Automatización → **+** → **Transacción** → elige tus tarjetas → *Ejecutar inmediatamente*.
-3. (Opcional) Acción **Pedir confirmación**: «¿Apuntar *Importe* en *Comercio*?».
+3. (Opcional) Acción **Pedir entrada** (texto): «Comercio: *Comercio* · Importe: *Importe*. ¿Cómo lo llamo?», respuesta por defecto *Comercio*.
 4. Acción **Obtener contenido de URL**:
    - URL: la de Ajustes. Método: **POST**.
    - Cabeceras: `apikey` = la clave de Ajustes.
-   - Cuerpo: JSON con `t` = tu clave, `comercio` = variable *Comercio*, `importe` = variable *Importe*.
+   - Cuerpo: JSON con `t` = tu clave, `comercio` = variable *Comercio*, `importe` = variable *Importe* y, si usas el paso 3, `nombre` = *Entrada proporcionada*.
 5. Listo: cada pago con Apple Pay aparece en Dinero con su categoría sugerida.
+6. (Opcional) Acción **Mostrar notificación** con *Contenido de la URL*: te confirma «Apuntado: … · … €».
 
 ## Dictar gastos
 - **En la web:** en Dinero, botón **Dictar** de la tarjeta «Apuntar en…». Di concepto y cantidad, varios seguidos: «pantalones 50, cervezas con Alfredo 30, nómina 900». Si el micro no va, usa el del teclado en la misma ventana. Antes de guardar te enseña la lista para corregirla. Para ingresos o inversiones, empieza por esa palabra: «ingreso nómina 881 euros».
