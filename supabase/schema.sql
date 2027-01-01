@@ -32,6 +32,7 @@ create policy "cada uno su clave" on public.ap_tokens for all to authenticated
 create or replace function public.cat_sugerida(c text) returns text
 language sql immutable set search_path = '' as $$
   select case
+    when c ~* '(apuesta|winamax|bet365|codere|sportium|bwin|pokerstars|luckia|retabet|betfair|888|casino|quiniela|porra)' then 'apuestas'
     when c ~* '(chivi|silvia)' then 'pareja'
     when c ~* '(regalo|amigo invisible)' then 'regalos'
     when c ~* '(mercadona|carrefour|lidl|alcampo|eroski|aldi|ahorram|supermerc|\mdia\M|ikea)' then 'casa'
@@ -44,7 +45,7 @@ language sql immutable set search_path = '' as $$
     when c ~* '(farmac|dentist|hospital|cl[ií]nica|[oó]ptica)' then 'salud'
     when c ~* '(cine|teatro|loter|entradas|ticketmaster|netflix|spotify)' then 'ocio'
     when c ~* '(apple\.com|icloud|claude|anthropic|google one|openai)' then 'suscrip'
-    when c ~* '(restaur|bar\M|caf[eé]|cerve|birra|copa|cena|comida|burger|mcdonald|kfc|telepizza|domino|starbucks|glovo|uber ?eats|just ?eat|tapas|sushi|kebab|pizza)' then 'comer'
+    when c ~* '(restaur|bar\M|caf[eé]|cerve|birra|copa|cena|comida|burger|mcdonald|kfc|telepizza|domino|starbucks|glovo|uber ?eats|just ?eat|tapas|sushi|kebab|pizza|poke)' then 'comer'
     else 'otros' end
 $$;
 
@@ -99,7 +100,7 @@ begin
       jsonb_strip_nulls(jsonb_build_object('tipo', tp, 'concepto', left(c, 120), 'importe', round(v, 2),
         'mes', extract(month from n)::int, 'anio', extract(year from n)::int,
         't', (extract(epoch from clock_timestamp()) * 1000)::bigint + k,
-        'cat', case when tp = 'Gasto' then public.cat_sugerida(c) when tp = 'Ingreso' then (case when c ~* 'n[oó]mina|sueldo|salario' then 'nomina' when c ~* 'pap[aá]|mam[aá]|familia|abuel' then 'familia' when c ~* 'inter[eé]s|dividend|saveback' then 'intereses' else 'oingresos' end) end, 'siri', true)));
+        'cat', case when tp = 'Gasto' then public.cat_sugerida(c) when tp = 'Ingreso' then (case when c ~* '(apuesta|winamax|bet365|codere|sportium|bwin|pokerstars|luckia|retabet|betfair|888|casino|quiniela|porra)' then 'apuestas' when c ~* 'n[oó]mina|sueldo|salario' then 'nomina' when c ~* 'pap[aá]|mam[aá]|familia|abuel' then 'familia' when c ~* 'inter[eé]s|dividend|saveback' then 'intereses' else 'oingresos' end) end, 'siri', true)));
     res := res || case when k > 1 then ', ' else '' end || c || ' ' || replace(to_char(round(v, 2), 'FM999990.00'), '.', ',') || ' €';
   end loop;
   if k = 0 then return 'No he entendido ningún importe. Di, por ejemplo: gasolina 40 euros.'; end if;
