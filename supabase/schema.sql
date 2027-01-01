@@ -32,8 +32,8 @@ create policy "cada uno su clave" on public.ap_tokens for all to authenticated
 create or replace function public.cat_sugerida(c text) returns text
 language sql immutable set search_path = '' as $$
   select case
+    when c ~* '(chivi|silvia|novia)' then 'pareja'
     when c ~* '(apuesta|winamax|bet365|codere|sportium|bwin|pokerstars|luckia|retabet|betfair|888|casino|quiniela|porra)' then 'apuestas'
-    when c ~* '(chivi|silvia)' then 'pareja'
     when c ~* '(regalo|amigo invisible)' then 'regalos'
     when c ~* '(mercadona|carrefour|lidl|alcampo|eroski|aldi|ahorram|supermerc|\mdia\M|ikea)' then 'casa'
     when c ~* '(glovo|uber ?eats|just ?eat)' then 'comer'
