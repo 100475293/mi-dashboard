@@ -1,11 +1,11 @@
-Última actualización: 2026-12-31
+Última actualización: 2027-01-01
 MSCI World USD (Acc): 1492.73 → 1492.73 €
 MSCI Emerging Markets EUR (Acc): 361.11 → 361.11 €
-NVIDIA: 204.85 → 204.85 €
-Alphabet (A): 147.82 → 147.87 €
-Mastercard: 123.9 → 123.93 €
-SpaceX: 114.36 → 114.41 €
-Rocket Lab: 105.28 → 105.32 €
+NVIDIA: 204.85 → 206.11 €
+Alphabet (A): 147.87 → 149.21 €
+Mastercard: 123.93 → 123.64 €
+SpaceX: 114.41 → 115.74 €
+Rocket Lab: 105.32 → 106.7 €
 MSCI Global Semiconductors USD (Acc): 73.12 → 73.12 €
-Walt Disney: 26.5 → 26.49 €
+Walt Disney: 26.49 → 26.67 €
 Physical Gold USD (Acc): 22.41 → 22.41 €
