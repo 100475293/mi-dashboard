@@ -19,12 +19,12 @@ Solo tú tienes cuenta. Entras una vez en cada dispositivo y se queda guardado.
 3. (Opcional) Acción **Pedir confirmación**: «¿Apuntar *Importe* en *Comercio*?».
 4. Acción **Obtener contenido de URL**:
    - URL: la de Ajustes. Método: **POST**.
-   - Cabeceras: `apikey` = la clave de Ajustes; `Content-Type` = `application/json`.
+   - Cabeceras: `apikey` = la clave de Ajustes.
    - Cuerpo: JSON con `t` = tu clave, `comercio` = variable *Comercio*, `importe` = variable *Importe*.
 5. Listo: cada pago con Apple Pay aparece en Dinero con su categoría sugerida.
 
 ## Dictar gastos
-- **En la web:** botón del micrófono en la barra de arriba (Chrome, Edge y Safari). Di concepto + cantidad + «euros», varios seguidos: «pantalones 50 euros, cervezas con Alfredo 30 euros». Antes de guardar te enseña la lista para corregirla. Para ingresos o inversiones, empieza por esa palabra: «ingreso nómina 881 euros».
+- **En la web:** en Dinero, botón **Dictar** de la tarjeta «Apuntar en…». Di concepto y cantidad, varios seguidos: «pantalones 50, cervezas con Alfredo 30, nómina 900». Si el micro no va, usa el del teclado en la misma ventana. Antes de guardar te enseña la lista para corregirla. Para ingresos o inversiones, empieza por esa palabra: «ingreso nómina 881 euros».
 - **Con Siri (iPhone):** Atajos → **+** → nuevo atajo llamado *Apunta un gasto*:
   1. Acción **Dictar texto** (idioma: español).
   2. Acción **Obtener contenido de URL**: la URL de Siri de Ajustes → *Apple Pay y Siri*, método **POST**, mismas cabeceras que Apple Pay, cuerpo JSON con `t` = tu clave y `texto` = *Texto dictado*.
