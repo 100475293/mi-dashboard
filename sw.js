@@ -1,5 +1,5 @@
 // Copia sin conexión de la web (tus datos no pasan por aquí). Siempre intenta la red primero.
-const C = 'mi-dashboard-v1';
+const C = 'mi-dashboard-v2';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'config.js', 'bg.jpg', 'manifest.webmanifest']))); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
